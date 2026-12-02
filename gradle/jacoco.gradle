@@ -1,0 +1,35 @@
+apply plugin: 'jacoco'
+
+jacoco { toolVersion = '0.8.16' }
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        html.required = true
+        xml.required = true
+        html.outputLocation = layout.buildDirectory.dir('reports/coverage/html')
+        xml.outputLocation = layout.buildDirectory.file('reports/coverage/jacoco.xml')
+    }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn jacocoTestReport
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                minimum = 0.80
+            }
+        }
+        rule {
+            element = 'CLASS'
+            includes = ['market.cosmocats.catalog.ProductService', 'market.cosmocats.exchange.LunarPricing']
+            limit {
+                counter = 'LINE'
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+check.dependsOn jacocoTestCoverageVerification
