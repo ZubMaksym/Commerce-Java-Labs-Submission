@@ -2,15 +2,15 @@ package market.cosmocats.web;
 
 import java.util.UUID;
 import market.cosmocats.domain.Product;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ReportingPolicy;
 
-@Component
-public class ProductMapper {
-    public Product toProduct(UUID id, ProductInput input) {
-        return new Product(id, input.name(), input.category(), input.price(), input.sellerEmail());
-    }
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)
+public interface ProductMapper {
+    @Mapping(target = "id", source = "id")
+    Product toProduct(UUID id, ProductInput input);
 
-    public ProductDto toProductDto(Product product) {
-        return new ProductDto(product.id(), product.name(), product.category(), product.price(), product.sellerEmail());
-    }
+    ProductDto toProductDto(Product product);
 }
