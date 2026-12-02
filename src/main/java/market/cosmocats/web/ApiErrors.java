@@ -1,6 +1,12 @@
 package market.cosmocats.web;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 import jakarta.servlet.http.HttpServletRequest;
 import market.cosmocats.catalog.ProductNotFoundException;
 import market.cosmocats.exchange.ExchangeUnavailableException;
@@ -24,10 +30,45 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> new Violation(error.getField(), error.getDefaultMessage())).toList();
-        var body = problem(HttpStatus.BAD_REQUEST, "validation", "Validation failed",
-                "Field '" + errors.getFirst().field() + "' " + errors.getFirst().message() + ".");
-        body.setProperty("errors", errors);
+        return handleExceptionInternal(ex, validation(errors), headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (ex.isForReturnValue()) {
+            return super.handleHandlerMethodValidationException(ex, headers, status, request);
+        }
+        var errors = ex.getParameterValidationResults().stream()
+                .flatMap(result -> result.getResolvableErrors().stream().map(error ->
+                        new Violation(result.getMethodParameter().getParameterName(), error.getDefaultMessage())))
+                .toList();
+        return handleExceptionInternal(ex, validation(errors), headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "invalid-body", "Invalid request body",
+                "Expected a JSON object matching ProductInput.");
+        if (ex.getCause() instanceof UnrecognizedPropertyException unknown) {
+            body = validation(List.of(new Violation(unknown.getPropertyName(), "is not a writable field")));
+        } else if (ex.getCause() instanceof JacksonException mapping) {
+            var errors = mapping.getPath().stream().map(JacksonException.Reference::getPropertyName)
+                    .filter(Objects::nonNull).map(field -> new Violation(field, "has an invalid JSON value")).toList();
+            if (!errors.isEmpty()) {
+                body = validation(errors);
+            }
+        }
         return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    private static ProblemDetail validation(List<Violation> errors) {
+        String detail = errors.isEmpty() ? "The request failed validation."
+                : "Field '" + errors.getFirst().field() + "' " + errors.getFirst().message() + ".";
+        var body = problem(HttpStatus.BAD_REQUEST, "validation", "Validation failed", detail);
+        body.setProperty("errors", errors);
+        return body;
     }
 
     record Violation(String field, String message) {}

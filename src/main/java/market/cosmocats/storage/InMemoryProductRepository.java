@@ -37,7 +37,7 @@ public class InMemoryProductRepository implements ProductRepository {
     }
 
     public synchronized Page<Product> page(int page, int size) {
-        var content = products.values().stream().skip(page * size).limit(size).toList();
+        var content = products.values().stream().skip((long) page * size).limit(size).toList();
         return new Page<>(content, page, size, products.size());
     }
 
