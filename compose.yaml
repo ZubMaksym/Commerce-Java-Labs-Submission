@@ -1,0 +1,7 @@
+services:
+  exchange:
+    image: wiremock/wiremock:3.13.1
+    ports:
+      - "127.0.0.1:8089:8080"
+    volumes:
+      - ./wiremock/mappings:/home/wiremock/mappings:ro

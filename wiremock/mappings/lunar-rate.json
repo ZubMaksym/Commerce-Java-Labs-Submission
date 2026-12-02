@@ -1,0 +1,8 @@
+{
+  "request": {"method": "GET", "url": "/rates/GCR/LCR"},
+  "response": {
+    "status": 200,
+    "headers": {"Content-Type": "application/json"},
+    "jsonBody": {"rate": 1.25}
+  }
+}
