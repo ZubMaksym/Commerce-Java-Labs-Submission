@@ -9,4 +9,9 @@ public record ProductInput(
         @NotNull Category category,
         @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal price,
         @NotBlank @Email @Size(max = 254) String sellerEmail) {
+    public ProductInput {
+        if (price != null && price.scale() > 2) {
+            price = price.stripTrailingZeros();
+        }
+    }
 }
