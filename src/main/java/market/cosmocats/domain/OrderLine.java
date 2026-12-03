@@ -1,9 +1,11 @@
 package market.cosmocats.domain;
 
+import jakarta.persistence.Embeddable;
 import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.UUID;
 
+@Embeddable
 public record OrderLine(UUID productId, BigDecimal unitPrice, int quantity) {
     public OrderLine {
         Objects.requireNonNull(productId);

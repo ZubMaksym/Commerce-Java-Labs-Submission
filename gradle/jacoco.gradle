@@ -22,6 +22,14 @@ jacocoTestCoverageVerification {
             }
         }
         rule {
+            element = 'PACKAGE'
+            includes = ['market.cosmocats.storage']
+            limit {
+                counter = 'LINE'
+                minimum = 0.80
+            }
+        }
+        rule {
             element = 'CLASS'
             includes = ['market.cosmocats.catalog.ProductService', 'market.cosmocats.exchange.LunarPricing']
             limit {
