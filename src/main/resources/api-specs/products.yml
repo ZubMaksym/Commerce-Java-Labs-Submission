@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Cosmo Cats Intergalactic Marketplace
   version: 1.0.0
-  description: In-memory product catalogue. Prices are in galactic credits (GCR).
+  description: PostgreSQL product catalogue. Prices are in galactic credits (GCR).
 paths:
   /api/products:
     get:
@@ -40,6 +40,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Product'}
         '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/CatalogConflict'}
         default: {$ref: '#/components/responses/Problem'}
   /api/products/{id}:
     parameters:
@@ -60,6 +61,7 @@ paths:
         '200': {$ref: '#/components/responses/ProductFound'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CatalogConflict'}
         default: {$ref: '#/components/responses/Problem'}
     delete:
       operationId: deleteProduct
@@ -67,6 +69,7 @@ paths:
       responses:
         '204': {description: 'Product is absent, including after repeated deletion'}
         '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/CatalogConflict'}
         default: {$ref: '#/components/responses/Problem'}
   /api/products/{id}/lunar-price:
     parameters:
@@ -94,6 +97,33 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/ProblemDetail'}
         default: {$ref: '#/components/responses/Problem'}
+  /api/reports/top-products:
+    get:
+      operationId: topProducts
+      summary: Rank purchased units since an inclusive timestamp, breaking ties by product ID
+      parameters:
+        - name: since
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 10}
+      responses:
+        '200':
+          description: Purchased products in descending order of units sold
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [productId, name, unitsSold]
+                  properties:
+                    productId: {$ref: '#/components/schemas/Id'}
+                    name: {$ref: '#/components/schemas/Name'}
+                    unitsSold: {type: integer, format: int64, minimum: 1}
+        '400': {$ref: '#/components/responses/BadRequest'}
 components:
   parameters:
     ProductId:
@@ -109,6 +139,11 @@ components:
           schema: {$ref: '#/components/schemas/ProductInput'}
           example: {name: Comet Yarn, category: TOYS, price: 8.50, sellerEmail: shop@cosmo.example}
   responses:
+    CatalogConflict:
+      description: Duplicate product identity or name within a category, or a foreign key conflict
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/ProblemDetail'}
     ProductFound:
       description: Current representation of the product
       content:

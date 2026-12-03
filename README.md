@@ -1,32 +1,31 @@
 # Cosmo Cats Intergalactic Marketplace
 
-Лабораторна №1 — REST API каталогу товарів на Spring Boot. Товари зберігаються в пам’яті до перезапуску. CRUD, пагінацію та формат помилок описано в [контракті OpenAPI](src/main/resources/api-specs/products.yml).
+Spring Boot каталог космічних товарів. Лаба 1 — [контракт API](src/main/resources/api-specs/products.yml), Лаба 2 — тести, Лаба 3 — PostgreSQL 17, Liquibase і Spring Data JPA.
 
 ## Запуск
 
-З кореня репозиторію, з JDK 21 або новішим:
+Потрібні JDK 21 або новіший і Docker. З кореня репозиторію:
 
 ```powershell
-.\mvnw.cmd package
-java -jar target/intergalactic-market-1.0.0.jar
+docker compose up -d --wait
+.\gradlew.bat bootRun --args="--spring.profiles.active=demo"
 ```
 
-У Linux і macOS перша команда — `./mvnw package`.
+У Linux і macOS використовуйте `./gradlew`. Профіль `demo` додає два товари. PostgreSQL зберігає дані в Docker volume після `docker compose down`. Локальний порт БД — `5433`, обмінника WireMock — `8089`.
 
 ## Перевірка
 
-В іншому терміналі PowerShell:
-
 ```powershell
-$api = 'http://localhost:8080/api/products'
-curl.exe -i "${api}?page=0&size=1"
-curl.exe -i "${api}?size=0"
+curl.exe "http://localhost:8080/api/products?page=0&size=1"
+curl.exe "http://localhost:8080/api/products/00000000-0000-4000-8000-000000000001/lunar-price"
+curl.exe "http://localhost:8080/api/reports/top-products?since=2026-01-01T00:00:00Z&limit=5"
+.\gradlew.bat clean build
 ```
 
-Перший запит поверне `200` і один товар у `content`. Другий — `400` з типом відповіді `application/problem+json`.
+У свіжому каталозі з профілем `demo` перший запит поверне один товар і `totalElements: 2`, другий — `10.62 LCR`. Звіт ранжує товари за сумою куплених одиниць. До першого замовлення він повертає `[]`.
 
-Для перевірки обмінника запустіть `docker compose up -d`. [Ціна першого товару в місячних кредитах](http://localhost:8080/api/products/00000000-0000-4000-8000-000000000001/lunar-price) має бути **10,62 LCR**. Після перевірки зупиніть WireMock командою `docker compose down`.
+## База даних
 
-## Lab 2 — тести
+[Міграції Liquibase](src/main/resources/db/changelog) створюють таблиці категорій, товарів, замовлень і позицій. Назва товару унікальна в межах категорії. Позиція замовлення зберігає ціну на момент купівлі. PostgreSQL захищає товари в оформлених замовленнях від видалення. Для пошуку замовлення використовується його зовнішній номер, для зв’язку з позиціями — внутрішній ключ із sequence.
 
-У Windows запустіть `.\gradlew.bat clean build`, у Linux або macOS — `./gradlew clean build`. WireMock стартує на вільному порту під час тестів. JaCoCo перевіряє поріг 80% рядків для проєкту загалом і кожного з двох сервісів. Локальний звіт — `build/reports/coverage/html/index.html`, у GitHub Actions — артефакт `test-coverage-report`.
+Інтеграційні тести піднімають окремий PostgreSQL через Testcontainers і застосовують ті самі міграції. Gradle перевіряє поріг 80% покриття рядків. Звіт — `build/reports/coverage/html/index.html`, у GitHub Actions — артефакт `test-coverage-report`.

@@ -1,5 +1,7 @@
 package market.cosmocats.web;
 
+import java.sql.SQLException;
+import org.springframework.dao.DataIntegrityViolationException;
 import java.net.URI;
 import java.util.List;
 import java.util.Objects;
@@ -81,6 +83,21 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ExchangeUnavailableException.class)
     public ProblemDetail exchange(ExchangeUnavailableException ex) {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "exchange-unavailable", "Exchange unavailable", ex.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail conflict(DataIntegrityViolationException ex, HttpServletRequest request) {
+        if (ex.getMostSpecificCause() instanceof SQLException sql) {
+            if ("23505".equals(sql.getSQLState())) {
+                return problem(HttpStatus.CONFLICT, "catalog-conflict", "Catalogue conflict",
+                        "A product with this identity or category and name already exists.");
+            }
+            if ("23503".equals(sql.getSQLState())) {
+                return problem(HttpStatus.CONFLICT, "catalog-conflict", "Catalogue conflict",
+                        "The operation conflicts with a referenced catalogue entry.");
+            }
+        }
+        return unexpected(ex, request);
     }
 
     @ExceptionHandler(Exception.class)
