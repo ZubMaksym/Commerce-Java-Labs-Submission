@@ -26,12 +26,23 @@ public class PurchaseOrder {
     @OrderColumn(name = "position")
     private List<OrderLine> lines = new ArrayList<>();
 
+    @ElementCollection
+    @CollectionTable(name = "order_cat", joinColumns = @JoinColumn(name = "order_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "cat_name")
+    private List<String> catNames = new ArrayList<>();
+
     protected PurchaseOrder() {}
 
     public PurchaseOrder(String reference, Instant placedAt, Order order) {
+        this(reference, placedAt, order, List.of());
+    }
+
+    public PurchaseOrder(String reference, Instant placedAt, Order order, List<String> catNames) {
         this.reference = reference;
         this.placedAt = placedAt;
         replaceLines(order);
+        this.catNames.addAll(catNames);
     }
 
     public void replaceLines(Order order) {

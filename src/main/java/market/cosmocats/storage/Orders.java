@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface Orders extends JpaRepository<PurchaseOrder, Long> {
+    boolean existsByReference(String reference);
+
     @EntityGraph(attributePaths = "lines")
     Optional<PurchaseOrder> findByReference(String reference);
 

@@ -52,7 +52,7 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "invalid-body", "Invalid request body",
-                "Expected a JSON object matching ProductInput.");
+                "Expected a valid JSON object.");
         if (ex.getCause() instanceof UnrecognizedPropertyException unknown) {
             body = validation(List.of(new Violation(unknown.getPropertyName(), "is not a writable field")));
         } else if (ex.getCause() instanceof JacksonException mapping) {
