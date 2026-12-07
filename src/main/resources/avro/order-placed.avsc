@@ -1,0 +1,20 @@
+{
+  "type": "record",
+  "name": "OrderPlaced",
+  "namespace": "market.cosmocats.events",
+  "fields": [
+    {"name": "orderId", "type": "string"},
+    {"name": "placedAtEpochMillis", "type": "long"},
+    {"name": "catNames", "type": {"type": "array", "items": "string"}},
+    {"name": "items", "type": {"type": "array", "items": {
+      "type": "record",
+      "name": "PlacedOrderItem",
+      "fields": [
+        {"name": "productId", "type": "string"},
+        {"name": "quantity", "type": "int"},
+        {"name": "unitPriceInCents", "type": "long"}
+      ]
+    }}},
+    {"name": "totalInCents", "type": "long"}
+  ]
+}
